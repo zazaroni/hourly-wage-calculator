@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>시급계산기 - 주휴수당 포함 월급 계산</title>
+<meta name="description" content="시급을 일급·주급·월급·연봉으로, 월급을 시급으로 바꿔 주는 계산기. 주휴수당, 연장·야간수당, 2026·2027년 최저임금 확인.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="시급계산기">
+<meta property="og:description" content="시급을 월급으로, 월급을 시급으로. 주휴수당과 최저임금까지 한 번에 확인하세요.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%233182f6'/><text x='16' y='23' font-size='19' font-weight='700' text-anchor='middle' fill='white'>₩</text></svg>">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root{--bg:#f2f4f6;--card:#fff;--ink:#191f28;--sub:#4e5968;--line:#d9dee3;--main:#1b64da;--on:#fff;--soft:#e8f3ff;--bad:#a8321f;--badbg:#fbe9e5}
+@media(prefers-color-scheme:dark){:root{--bg:#10171f;--card:#19232e;--ink:#e6ecf2;--sub:#9dabba;--line:#344353;--main:#8fbcff;--on:#10171f;--soft:#1d3350;--bad:#ffa694;--badbg:#3b211c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;word-break:keep-all}
+main{max-width:920px;margin:0 auto;padding:32px 16px 48px}
+h1{font-size:1.75rem;line-height:1.3;margin:0 0 4px}
+h2{font-size:1.1rem;margin:0 0 8px}
+p{margin:0}.sub{color:var(--sub);font-size:.92rem}
+.grid{display:grid;gap:16px;margin-top:24px;align-items:start}
+@media(min-width:760px){.grid{grid-template-columns:1fr 1fr}.result{position:sticky;top:16px}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--bg);padding:4px;border-radius:10px;margin-bottom:18px}
+.tabs button{border:0;background:none;color:var(--sub);font:inherit;padding:9px;border-radius:7px;cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--main);color:var(--on);font-weight:700}
+.field{margin-bottom:16px}
+label,.lab{display:block;font-weight:600;font-size:.94rem;margin-bottom:5px}
+input:not([type=checkbox]),select{width:100%;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-height:46px}
+:focus-visible{outline:3px solid var(--main);outline-offset:2px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.check{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin-bottom:12px;cursor:pointer}
+.check input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--main);flex:none}
+.link{border:0;background:none;color:var(--main);font:inherit;font-size:.9rem;padding:6px 0;text-decoration:underline;cursor:pointer}
+.big{font-size:2.3rem;font-weight:800;line-height:1.2;color:var(--main);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+dl{margin:16px 0 0}dl div{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--line)}
+dt{color:var(--sub)}dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
+.note{margin-top:14px;padding:11px 13px;border-radius:8px;background:var(--soft);font-size:.92rem}
+.note.bad{background:var(--badbg);color:var(--bad);font-weight:600}
+.guide{margin-top:16px}.guide ul{margin:0;padding-left:20px}.guide li{margin:6px 0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>시급계산기</h1>
+<p class="sub">주휴수당과 연장·야간수당까지 넣어서 계산해요.</p>
+<div class="grid">
+<form class="card" id="form">
+  <div class="tabs">
+    <button type="button" data-mode="hourly" aria-pressed="true">시급 → 월급</button>
+    <button type="button" data-mode="monthly" aria-pressed="false">월급 → 시급</button>
+  </div>
+  <div class="field"><label for="year">최저임금 기준 연도</label><select id="year"></select></div>
+  <div class="field" id="hourlyField"><label for="wage">시급 (원)</label><input id="wage" inputmode="numeric" autocomplete="off">
+    <button type="button" class="link" id="useMin"></button></div>
+  <div class="field" id="monthlyField" hidden><label for="salary">세전 월급 (원)</label><input id="salary" inputmode="numeric" autocomplete="off" value="2,500,000"></div>
+  <div class="two">
+    <div class="field"><label for="hours">하루 근무시간</label><input id="hours" type="number" min="0" max="24" step="0.5" value="8"></div>
+    <div class="field"><label for="days">주 근무일수</label><input id="days" type="number" min="0" max="7" step="1" value="5"></div>
+  </div>
+  <div class="field"><label for="night">주당 야간 근무시간 (밤 10시~아침 6시)</label><input id="night" type="number" min="0" max="56" step="0.5" value="0"></div>
+  <label class="check"><input type="checkbox" id="holiday" checked><span>주휴수당 포함<br><span class="sub">주 15시간 이상 일하고 개근했을 때</span></span></label>
+  <label class="check"><input type="checkbox" id="five" checked><span>상시 근로자 5인 이상 사업장<br><span class="sub">연장·야간 가산수당 50% 적용</span></span></label>
+  <div class="field"><label for="ded">공제</label><select id="ded"><option value="0">공제 없음 (세전)</option><option value="3.3">사업소득 3.3%</option><option value="custom">공제율 직접 입력</option></select></div>
+  <div class="field" id="customField" hidden><label for="custom">공제율 (%)</label><input id="custom" type="number" min="0" max="100" step="0.1" value="9"></div>
+</form>
+<section class="card result" aria-live="polite">
+  <p class="sub" id="mainLabel"></p><p class="big" id="main"></p>
+  <dl id="rows"></dl>
+  <p class="note" id="minNote"></p>
+</section>
+</div>
+<section class="card guide"><h2>계산 기준</h2><ul>
+  <li>월급은 한 달을 평균 4.345주(365일 ÷ 7 ÷ 12)로 보고 계산해요. 주 40시간이면 주휴 포함 209시간이에요.</li>
+  <li>하루 8시간이나 주 40시간을 넘는 시간은 연장근로로 계산해요.</li>
+  <li>주휴시간은 주 소정근로시간 ÷ 40 × 8이고, 최대 8시간이에요.</li>
+  <li>휴일근로수당은 들어 있지 않아요. 휴게시간은 근무시간에서 빼고 입력하세요.</li>
+  <li>결과는 참고용이에요. 실제 급여는 근로계약과 근무 기록에 따라 달라질 수 있어요.</li>
+</ul></section>
+</main>
+<script src="calc.js"></script>
+<script>
+const $=id=>document.getElementById(id),C=WageCalc;
+const won=n=>Math.round(n).toLocaleString("ko-KR")+"원";
+const hrs=n=>(Math.round(n*100)/100).toLocaleString("ko-KR")+"시간";
+const money=el=>Number(el.value.replace(/\D/g,""))||0;
+const num=(el,max)=>Math.min(Math.max(Number(el.value)||0,0),max);
+let mode="hourly";
+const years=Object.keys(C.MIN_WAGE);
+years.forEach(y=>$("year").add(new Option(`${y}년 (${won(C.MIN_WAGE[y])})`,y)));
+const now=String(new Date().getFullYear());
+$("year").value=years.includes(now)?now:years[years.length-1];
+const setMin=()=>$("wage").value=C.MIN_WAGE[$("year").value].toLocaleString("ko-KR");
+setMin();
+function render(){
+  const ded=$("ded").value,min=C.MIN_WAGE[$("year").value];
+  $("customField").hidden=ded!=="custom";
+  $("useMin").textContent=`${$("year").value}년 최저시급 넣기`;
+  const o={hoursPerDay:num($("hours"),24),daysPerWeek:num($("days"),7),nightHours:num($("night"),56),weeklyHoliday:$("holiday").checked,fivePlus:$("five").checked,deductionRate:ded==="custom"?num($("custom"),100):Number(ded)};
+  const r=mode==="hourly"?C.fromHourly(money($("wage")),o):C.fromMonthly(money($("salary")),o);
+  const cut=o.deductionRate>0,h=r.hours;
+  $("mainLabel").textContent=mode==="monthly"?"환산 시급":cut?"예상 월급 (공제 후)":"예상 월급 (세전)";
+  $("main").textContent=won(mode==="monthly"?r.wage:r.net);
+  const rows=[];
+  if(cut)rows.push(["세전 월급",won(r.monthly)],["공제액","-"+won(r.deduction)]);
+  if(cut&&mode==="monthly")rows.push(["공제 후 월급",won(r.net)]);
+  rows.push(["일급",won(r.daily)],["주급",won(r.weekly)],["└ 주휴수당 (주)",won(r.holidayWeekly)]);
+  if(r.extraWeekly>0)rows.push(["└ 연장·야간수당 (주)",won(r.extraWeekly)]);
+  rows.push(["연봉 (세전)",won(r.yearly)],["주 근무시간",hrs(h.total)],["월 유급시간",hrs(h.monthlyPaid)]);
+  $("rows").innerHTML=rows.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join("");
+  const n=$("minNote"),bad=r.wage>0&&r.wage<min;
+  n.hidden=r.wage<=0;n.classList.toggle("bad",bad);
+  n.textContent=bad?`${$("year").value}년 최저임금보다 시간당 ${Math.ceil(min-r.wage).toLocaleString("ko-KR")}원 적어요.`:`${$("year").value}년 최저임금(${won(min)}) 이상이에요.`;
+}
+document.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>{mode=b.dataset.mode;
+  document.querySelectorAll("[data-mode]").forEach(x=>x.setAttribute("aria-pressed",x===b));
+  $("hourlyField").hidden=mode!=="hourly";$("monthlyField").hidden=mode!=="monthly";render();});
+["wage","salary"].forEach(id=>$(id).addEventListener("blur",e=>{const v=money(e.target);e.target.value=v?v.toLocaleString("ko-KR"):"";}));
+$("useMin").onclick=()=>{setMin();render();};
+$("form").addEventListener("input",render);
+$("form").addEventListener("submit",e=>e.preventDefault());
+render();
+</script>
+</body>
+</html>
